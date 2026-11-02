@@ -1,8 +1,6 @@
 package it.hurts.shatterbyte.stellara.client.sky.content;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -11,8 +9,8 @@ import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyPoint;
 import it.hurts.shatterbyte.stellara.client.sky.render.SkyGeometry;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.shatterbyte.stellara.client.sky.render.SkyboxDrawHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import org.joml.Matrix4f;
@@ -20,7 +18,7 @@ import org.joml.Matrix4f;
 import java.util.List;
 
 public class SkyRibbonContent implements SkyboxContent {
-    private final ResourceLocation id;
+    private final Identifier id;
     private final int priority;
     private final List<SkyColor> colors;
     private final Ribbon ribbon;
@@ -40,7 +38,7 @@ public class SkyRibbonContent implements SkyboxContent {
     private final float edgeSoftness;
     private final float blur;
 
-    public SkyRibbonContent(ResourceLocation id, int priority, List<SkyColor> colors, int segments, int gradientSteps, float centerYaw, float basePitch, float spacing, float thickness, float arc, float tilt, float waveAmplitude, float waveFrequency, float wobbleAmplitude, float opacity, float speed, float edgeSoftness, float blur, long seed) {
+    public SkyRibbonContent(Identifier id, int priority, List<SkyColor> colors, int segments, int gradientSteps, float centerYaw, float basePitch, float spacing, float thickness, float arc, float tilt, float waveAmplitude, float waveFrequency, float wobbleAmplitude, float opacity, float speed, float edgeSoftness, float blur, long seed) {
         this.id = id;
         this.priority = priority;
         this.colors = List.copyOf(colors);
@@ -63,7 +61,7 @@ public class SkyRibbonContent implements SkyboxContent {
     }
 
     @Override
-    public ResourceLocation id() {
+    public Identifier id() {
         return id;
     }
 
@@ -74,9 +72,6 @@ public class SkyRibbonContent implements SkyboxContent {
 
     @Override
     public void render(SkyboxRenderContext context, float alpha) {
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.disableCull();
-
         var matrix = context.poseStack().last().pose();
         var time = context.renderTime() * speed;
         var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
@@ -85,8 +80,7 @@ public class SkyRibbonContent implements SkyboxContent {
 
         var mesh = buffer.build();
         if (mesh != null)
-            BufferUploader.drawWithShader(mesh);
-        RenderSystem.enableCull();
+            SkyboxDrawHelper.drawPositionColor(mesh);
     }
 
     private void renderRibbon(BufferBuilder buffer, Matrix4f matrix, Ribbon ribbon, float time, float alpha) {

@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import it.hurts.shatterbyte.stellara.client.sky.content.TexturedPlanetSystemSkyContent;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +12,7 @@ import java.util.List;
 import static it.hurts.shatterbyte.stellara.client.sky.data.SkyboxJson.*;
 
 class PlanetSystemParser {
-    static TexturedPlanetSystemSkyContent parse(ResourceLocation id, int priority, JsonObject json) {
+    static TexturedPlanetSystemSkyContent parse(Identifier id, int priority, JsonObject json) {
         return new TexturedPlanetSystemSkyContent(id, priority, planets(json));
     }
 
@@ -24,7 +24,7 @@ class PlanetSystemParser {
 
         for (var element : json.getAsJsonArray("planets")) {
             var planet = element.getAsJsonObject();
-            var texture = resourceLocation(requiredString(planet, "texture"));
+            var texture = Identifier(requiredString(planet, "texture"));
 
             planets.add(new TexturedPlanetSystemSkyContent.Planet(
                     texture,
@@ -50,7 +50,7 @@ class PlanetSystemParser {
 
         for (var element : planet.getAsJsonArray("satellites")) {
             var satellite = element.getAsJsonObject();
-            var texture = resourceLocation(requiredString(satellite, "texture"));
+            var texture = Identifier(requiredString(satellite, "texture"));
 
             satellites.add(new TexturedPlanetSystemSkyContent.Satellite(
                     texture,

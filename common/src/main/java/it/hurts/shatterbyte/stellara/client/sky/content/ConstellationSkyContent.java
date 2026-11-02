@@ -1,8 +1,5 @@
 package it.hurts.shatterbyte.stellara.client.sky.content;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -11,8 +8,8 @@ import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyPoint;
 import it.hurts.shatterbyte.stellara.client.sky.render.SkyGeometry;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.shatterbyte.stellara.client.sky.render.SkyboxDrawHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import org.joml.Matrix4f;
@@ -24,17 +21,17 @@ public class ConstellationSkyContent implements SkyboxContent {
     private static final float STAR_CORE = 0.7F;
     private static final float STAR_HALO = 1.5F;
 
-    private final ResourceLocation id;
+    private final Identifier id;
     private final int priority;
     private final SkyColor color;
     private final SkyColor coreColor;
     private final float twinkleSpeed;
     private final float lineWidth;
-    private final List<ResourceLocation> textures;
+    private final List<Identifier> textures;
     private final List<Star> stars;
     private final List<Link> links;
 
-    public ConstellationSkyContent(ResourceLocation id, int priority, SkyColor color, float centerYaw, float centerPitch, float scale, float twinkleSpeed, float lineWidth, List<ResourceLocation> textures, Shape shape, long seed) {
+    public ConstellationSkyContent(Identifier id, int priority, SkyColor color, float centerYaw, float centerPitch, float scale, float twinkleSpeed, float lineWidth, List<Identifier> textures, Shape shape, long seed) {
         this.id = id;
         this.priority = priority;
         this.color = color;
@@ -47,7 +44,7 @@ public class ConstellationSkyContent implements SkyboxContent {
     }
 
     @Override
-    public ResourceLocation id() {
+    public Identifier id() {
         return id;
     }
 
@@ -62,32 +59,22 @@ public class ConstellationSkyContent implements SkyboxContent {
         var time = context.renderTime();
         var pulse = 0.7F + 0.3F * Mth.sin(time * twinkleSpeed * 0.5F);
 
-        RenderSystem.disableCull();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
         var lineBuffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         for (var link : links)
             SkyGeometry.addLine(lineBuffer, matrix, stars.get(link.from()).point(), stars.get(link.to()).point(), lineWidth, color, alpha * pulse * 0.5F);
 
         var lineMesh = lineBuffer.build();
-        if (lineMesh != null) BufferUploader.drawWithShader(lineMesh);
+        if (lineMesh != null) SkyboxDrawHelper.drawPositionColor(lineMesh);
 
         if (textures.isEmpty())
             renderGlowStars(matrix, time, alpha);
         else
             renderTexturedStars(matrix, time, alpha);
-
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        RenderSystem.enableCull();
     }
 
     private void renderTexturedStars(Matrix4f matrix, float time, float alpha) {
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-
         for (var textureIndex = 0; textureIndex < textures.size(); textureIndex++) {
-            RenderSystem.setShaderTexture(0, textures.get(textureIndex));
             var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
             for (var star : stars) {
@@ -102,12 +89,11 @@ public class ConstellationSkyContent implements SkyboxContent {
             }
 
             var mesh = buffer.build();
-            if (mesh != null) BufferUploader.drawWithShader(mesh);
+            if (mesh != null) SkyboxDrawHelper.drawTextured(mesh, textures.get(textureIndex));
         }
     }
 
     private void renderGlowStars(Matrix4f matrix, float time, float alpha) {
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
         var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         for (var star : stars) {
@@ -119,7 +105,7 @@ public class ConstellationSkyContent implements SkyboxContent {
         }
 
         var mesh = buffer.build();
-        if (mesh != null) BufferUploader.drawWithShader(mesh);
+        if (mesh != null) SkyboxDrawHelper.drawPositionColor(mesh);
     }
 
     private static List<Star> makeStars(Shape shape, float centerYaw, float centerPitch, float scale, int textureCount, long seed) {

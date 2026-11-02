@@ -1,9 +1,11 @@
 package it.hurts.shatterbyte.stellara.client.sky.data;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.JsonOps;
 import it.hurts.shatterbyte.stellara.Stellara;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxCondition;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxEntry;
@@ -11,8 +13,9 @@ import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRegistry;
 import it.hurts.shatterbyte.stellara.client.sky.content.*;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.tags.TagKey;
@@ -25,16 +28,19 @@ import java.util.Map;
 
 import static it.hurts.shatterbyte.stellara.client.sky.data.SkyboxJson.*;
 
-public class SkyboxDataReloadListener extends SimpleJsonResourceReloadListener {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Stellara.MODID, "skyboxes");
-    private static final Gson GSON = new Gson();
+public class SkyboxDataReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(Stellara.MODID, "skyboxes");
+    private static final Codec<JsonElement> JSON_CODEC = Codec.PASSTHROUGH.xmap(
+            d -> (JsonElement) d.convert(JsonOps.INSTANCE).getValue(),
+            e -> new Dynamic<>(JsonOps.INSTANCE, e)
+    );
 
     public SkyboxDataReloadListener() {
-        super(GSON, ID.getPath());
+        super(JSON_CODEC, FileToIdConverter.json(ID.getPath()));
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> elements, ResourceManager resourceManager, ProfilerFiller profiler) {
+    protected void apply(Map<Identifier, JsonElement> elements, ResourceManager resourceManager, ProfilerFiller profiler) {
         var entries = new ArrayList<SkyboxEntry>();
 
         for (var entry : elements.entrySet()) {
@@ -48,7 +54,7 @@ public class SkyboxDataReloadListener extends SimpleJsonResourceReloadListener {
         SkyboxRegistry.replaceDataEntries(entries);
     }
 
-    private static List<SkyboxEntry> parseEntries(ResourceLocation id, JsonObject json) {
+    private static List<SkyboxEntry> parseEntries(Identifier id, JsonObject json) {
         if (!json.has("layers"))
             return List.of(parse(id, json));
 
@@ -65,7 +71,7 @@ public class SkyboxDataReloadListener extends SimpleJsonResourceReloadListener {
             inherit(json, layer, "fade_speed");
             inherit(json, layer, "weight");
 
-            entries.add(parse(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "/layer_" + index), layer));
+            entries.add(parse(Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "/layer_" + index), layer));
         }
 
         return entries;
@@ -76,8 +82,8 @@ public class SkyboxDataReloadListener extends SimpleJsonResourceReloadListener {
             layer.add(key, parent.get(key));
     }
 
-    private static SkyboxEntry parse(ResourceLocation id, JsonObject json) {
-        var type = resourceLocation(requiredString(json, "type"));
+    private static SkyboxEntry parse(Identifier id, JsonObject json) {
+        var type = Identifier(requiredString(json, "type"));
         var priority = getInt(json, "priority", 0);
         var weight = getInt(json, "weight", 0);
         var fadeSpeed = getFloat(json, "fade_speed", 0.08F);

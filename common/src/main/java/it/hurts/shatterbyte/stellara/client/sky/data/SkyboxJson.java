@@ -3,7 +3,7 @@ package it.hurts.shatterbyte.stellara.client.sky.data;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,8 +32,8 @@ class SkyboxJson {
         return json.get(key).getAsString();
     }
 
-    static ResourceLocation resourceLocation(String value) {
-        var id = ResourceLocation.tryParse(value);
+    static Identifier Identifier(String value) {
+        var id = Identifier.tryParse(value);
 
         if (id == null)
             throw new JsonParseException("Invalid resource location: " + value);
@@ -41,22 +41,22 @@ class SkyboxJson {
         return id;
     }
 
-    static ResourceLocation optionalResourceLocation(JsonObject json, String key) {
-        return json.has(key) ? resourceLocation(json.get(key).getAsString()) : null;
+    static Identifier optionalResourceLocation(JsonObject json, String key) {
+        return json.has(key) ? Identifier(json.get(key).getAsString()) : null;
     }
 
-    static List<ResourceLocation> resourceLocationList(JsonObject json, String key) {
+    static List<Identifier> resourceLocationList(JsonObject json, String key) {
         if (!json.has(key))
             return List.of();
 
         return requiredResourceLocationList(json, key);
     }
 
-    static List<ResourceLocation> requiredResourceLocationList(JsonObject json, String key) {
-        var values = new ArrayList<ResourceLocation>();
+    static List<Identifier> requiredResourceLocationList(JsonObject json, String key) {
+        var values = new ArrayList<Identifier>();
 
         for (var element : json.getAsJsonArray(key))
-            values.add(resourceLocation(element.getAsString()));
+            values.add(Identifier(element.getAsString()));
 
         return values;
     }

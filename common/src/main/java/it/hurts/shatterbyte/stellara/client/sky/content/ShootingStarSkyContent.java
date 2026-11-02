@@ -1,8 +1,5 @@
 package it.hurts.shatterbyte.stellara.client.sky.content;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -11,8 +8,8 @@ import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyPoint;
 import it.hurts.shatterbyte.stellara.client.sky.render.SkyGeometry;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.shatterbyte.stellara.client.sky.render.SkyboxDrawHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 
@@ -24,7 +21,7 @@ public class ShootingStarSkyContent implements SkyboxContent {
     private static final int TRAIL_SEGMENTS = 12;
     private static final float TRAIL_LOCAL_LENGTH = 0.28F;
 
-    private final ResourceLocation id;
+    private final Identifier id;
     private final int priority;
     private final SkyColor color;
     private final int intervalTicks;
@@ -32,7 +29,7 @@ public class ShootingStarSkyContent implements SkyboxContent {
     private final long seed;
     private final List<ShootingStarSpawner> spawners;
 
-    public ShootingStarSkyContent(ResourceLocation id, int priority, int count, SkyColor color, long seed, int intervalTicks, int durationTicks) {
+    public ShootingStarSkyContent(Identifier id, int priority, int count, SkyColor color, long seed, int intervalTicks, int durationTicks) {
         this.id = id;
         this.priority = priority;
         this.color = color;
@@ -43,7 +40,7 @@ public class ShootingStarSkyContent implements SkyboxContent {
     }
 
     @Override
-    public ResourceLocation id() {
+    public Identifier id() {
         return id;
     }
 
@@ -59,15 +56,11 @@ public class ShootingStarSkyContent implements SkyboxContent {
         if (visibleShootingStars.isEmpty())
             return;
 
-        RenderSystem.disableCull();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-
         context.poseStack().pushPose();
         context.poseStack().mulPose(com.mojang.math.Axis.XP.rotationDegrees(-context.skyAngle()));
 
         var matrix = context.poseStack().last().pose();
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
         var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         for (var visibleShootingStar : visibleShootingStars)
@@ -75,11 +68,9 @@ public class ShootingStarSkyContent implements SkyboxContent {
 
         var mesh = buffer.build();
         if (mesh != null)
-            BufferUploader.drawWithShader(mesh);
+            SkyboxDrawHelper.drawPositionColor(mesh);
 
         context.poseStack().popPose();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        RenderSystem.enableCull();
     }
 
     private List<VisibleShootingStar> visibleShootingStars(SkyboxRenderContext context) {

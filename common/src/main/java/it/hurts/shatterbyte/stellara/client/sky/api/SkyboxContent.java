@@ -1,9 +1,9 @@
 package it.hurts.shatterbyte.stellara.client.sky.api;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public interface SkyboxContent {
-    ResourceLocation id();
+    Identifier id();
 
     default int priority() {
         return 0;

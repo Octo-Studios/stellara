@@ -1,8 +1,6 @@
 package it.hurts.shatterbyte.stellara.client.sky.content;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -11,15 +9,15 @@ import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyPoint;
 import it.hurts.shatterbyte.stellara.client.sky.render.SkyGeometry;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.shatterbyte.stellara.client.sky.render.SkyboxDrawHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
 import java.util.List;
 
 public class AuroraSkyContent implements SkyboxContent {
-    private final ResourceLocation id;
+    private final Identifier id;
     private final int priority;
     private final List<SkyColor> colors;
     private final int bands;
@@ -39,7 +37,7 @@ public class AuroraSkyContent implements SkyboxContent {
     private final float depthOffset;
     private final float sphereRadius;
 
-    public AuroraSkyContent(ResourceLocation id, int priority, List<SkyColor> colors, int bands, int segments, int gradientSteps, float waveAmplitude, float waveFrequency, float speed, float opacity, float centerYaw, float width, float minPitch, float maxPitch, float rayStrength, float edgeSoftness, float depthAmplitude, float depthOffset, float sphereRadius) {
+    public AuroraSkyContent(Identifier id, int priority, List<SkyColor> colors, int bands, int segments, int gradientSteps, float waveAmplitude, float waveFrequency, float speed, float opacity, float centerYaw, float width, float minPitch, float maxPitch, float rayStrength, float edgeSoftness, float depthAmplitude, float depthOffset, float sphereRadius) {
         this.id = id;
         this.priority = priority;
         this.colors = List.copyOf(colors);
@@ -62,7 +60,7 @@ public class AuroraSkyContent implements SkyboxContent {
     }
 
     @Override
-    public ResourceLocation id() {
+    public Identifier id() {
         return id;
     }
 
@@ -73,9 +71,6 @@ public class AuroraSkyContent implements SkyboxContent {
 
     @Override
     public void render(SkyboxRenderContext context, float alpha) {
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.disableCull();
-
         context.poseStack().pushPose();
         context.poseStack().mulPose(com.mojang.math.Axis.XP.rotationDegrees(-context.skyAngle()));
 
@@ -87,11 +82,9 @@ public class AuroraSkyContent implements SkyboxContent {
 
         var mesh = buffer.build();
         if (mesh != null)
-            BufferUploader.drawWithShader(mesh);
+            SkyboxDrawHelper.drawPositionColor(mesh);
 
         context.poseStack().popPose();
-
-        RenderSystem.enableCull();
     }
 
     private void renderCurtains(BufferBuilder buffer, Matrix4f matrix, float time, float alpha) {

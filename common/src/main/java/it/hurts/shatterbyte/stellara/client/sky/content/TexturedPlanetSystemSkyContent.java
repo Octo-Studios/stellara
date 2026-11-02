@@ -1,7 +1,5 @@
 package it.hurts.shatterbyte.stellara.client.sky.content;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -10,25 +8,25 @@ import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyPoint;
 import it.hurts.shatterbyte.stellara.client.sky.render.SkyGeometry;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.shatterbyte.stellara.client.sky.render.SkyboxDrawHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 import java.util.List;
 
 public class TexturedPlanetSystemSkyContent implements SkyboxContent {
-    private final ResourceLocation id;
+    private final Identifier id;
     private final int priority;
     private final List<Planet> planets;
 
-    public TexturedPlanetSystemSkyContent(ResourceLocation id, int priority, List<Planet> planets) {
+    public TexturedPlanetSystemSkyContent(Identifier id, int priority, List<Planet> planets) {
         this.id = id;
         this.priority = priority;
         this.planets = List.copyOf(planets);
     }
 
     @Override
-    public ResourceLocation id() {
+    public Identifier id() {
         return id;
     }
 
@@ -39,28 +37,24 @@ public class TexturedPlanetSystemSkyContent implements SkyboxContent {
 
     @Override
     public void render(SkyboxRenderContext context, float alpha) {
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-
         var matrix = context.poseStack().last().pose();
 
         for (var planet : planets) {
             var center = SkyGeometry.point(planet.yaw(), planet.pitch());
 
-            RenderSystem.setShaderTexture(0, planet.texture());
             var planetBuffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             SkyGeometry.addTexturedBillboard(planetBuffer, matrix, center, planet.size(), planet.roll() + context.renderTime() * planet.rollSpeed(), planet.color(), alpha * planet.opacity());
             var planetMesh = planetBuffer.build();
-            if (planetMesh != null) BufferUploader.drawWithShader(planetMesh);
+            if (planetMesh != null) SkyboxDrawHelper.drawTextured(planetMesh, planet.texture());
 
             for (var satellite : planet.satellites()) {
                 var orbitAngle = satellite.orbitOffset() + context.renderTime() * satellite.orbitSpeed();
                 var satelliteCenter = orbit(center, orbitAngle, satellite.orbitRadius());
 
-                RenderSystem.setShaderTexture(0, satellite.texture());
                 var satelliteBuffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 SkyGeometry.addTexturedBillboard(satelliteBuffer, matrix, satelliteCenter, satellite.size(), orbitAngle + satellite.roll(), satellite.color(), alpha * satellite.opacity());
                 var satelliteMesh = satelliteBuffer.build();
-                if (satelliteMesh != null) BufferUploader.drawWithShader(satelliteMesh);
+                if (satelliteMesh != null) SkyboxDrawHelper.drawTextured(satelliteMesh, satellite.texture());
             }
         }
     }
@@ -96,9 +90,9 @@ public class TexturedPlanetSystemSkyContent implements SkyboxContent {
         return new SkyPoint(x * length, y * length, z * length);
     }
 
-    public record Planet(ResourceLocation texture, float yaw, float pitch, float size, float roll, float rollSpeed, SkyColor color, float opacity, List<Satellite> satellites) {
+    public record Planet(Identifier texture, float yaw, float pitch, float size, float roll, float rollSpeed, SkyColor color, float opacity, List<Satellite> satellites) {
     }
 
-    public record Satellite(ResourceLocation texture, float size, float orbitRadius, float orbitSpeed, float orbitOffset, float roll, SkyColor color, float opacity) {
+    public record Satellite(Identifier texture, float size, float orbitRadius, float orbitSpeed, float orbitOffset, float roll, SkyColor color, float opacity) {
     }
 }

@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import it.hurts.shatterbyte.stellara.client.sky.content.ConstellationSkyContent;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +12,7 @@ import java.util.List;
 import static it.hurts.shatterbyte.stellara.client.sky.data.SkyboxJson.*;
 
 class ConstellationParser {
-    static ConstellationSkyContent parse(ResourceLocation id, int priority, JsonObject json) {
+    static ConstellationSkyContent parse(Identifier id, int priority, JsonObject json) {
         var seed = getLong(json, "seed", id.hashCode());
         var color = color(json, "color", new SkyColor(0.62F, 1F, 0.74F));
         var centerYaw = getFloat(json, "yaw", Math.floorMod(seed, 6283L) / 1000F);
@@ -25,12 +25,12 @@ class ConstellationParser {
         return new ConstellationSkyContent(id, priority, color, centerYaw, centerPitch, scale, twinkleSpeed, lineWidth, textures, shape(json), seed);
     }
 
-    private static List<ResourceLocation> textures(JsonObject json) {
+    private static List<Identifier> textures(JsonObject json) {
         if (json.has("textures"))
             return requiredResourceLocationList(json, "textures");
 
         if (json.has("texture"))
-            return List.of(resourceLocation(requiredString(json, "texture")));
+            return List.of(Identifier(requiredString(json, "texture")));
 
         return List.of();
     }

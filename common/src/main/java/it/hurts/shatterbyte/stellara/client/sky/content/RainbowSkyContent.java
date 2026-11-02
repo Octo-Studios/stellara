@@ -1,8 +1,6 @@
 package it.hurts.shatterbyte.stellara.client.sky.content;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -11,15 +9,15 @@ import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyPoint;
 import it.hurts.shatterbyte.stellara.client.sky.render.SkyGeometry;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.shatterbyte.stellara.client.sky.render.SkyboxDrawHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
 import java.util.List;
 
 public class RainbowSkyContent implements SkyboxContent {
-    private final ResourceLocation id;
+    private final Identifier id;
     private final int priority;
     private final List<SkyColor> colors;
     private final float yaw;
@@ -31,7 +29,7 @@ public class RainbowSkyContent implements SkyboxContent {
     private final float opacity;
     private final float blur;
 
-    public RainbowSkyContent(ResourceLocation id, int priority, List<SkyColor> colors, float yaw, float basePitch, float radius, float thickness, int segments, float arc, float opacity, float blur) {
+    public RainbowSkyContent(Identifier id, int priority, List<SkyColor> colors, float yaw, float basePitch, float radius, float thickness, int segments, float arc, float opacity, float blur) {
         this.id = id;
         this.priority = priority;
         this.colors = List.copyOf(colors);
@@ -46,7 +44,7 @@ public class RainbowSkyContent implements SkyboxContent {
     }
 
     @Override
-    public ResourceLocation id() {
+    public Identifier id() {
         return id;
     }
 
@@ -65,9 +63,6 @@ public class RainbowSkyContent implements SkyboxContent {
         if (colors.isEmpty())
             return;
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.disableCull();
-
         context.poseStack().pushPose();
         context.poseStack().mulPose(com.mojang.math.Axis.XP.rotationDegrees(-context.skyAngle()));
 
@@ -79,9 +74,8 @@ public class RainbowSkyContent implements SkyboxContent {
 
         var mesh = buffer.build();
         if (mesh != null)
-            BufferUploader.drawWithShader(mesh);
+            SkyboxDrawHelper.drawPositionColor(mesh);
         context.poseStack().popPose();
-        RenderSystem.enableCull();
     }
 
     private void renderGradient(BufferBuilder buffer, Matrix4f matrix, float outerRadius, float innerRadius, float alpha) {
