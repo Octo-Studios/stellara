@@ -28,9 +28,13 @@ public final class SkyboxDrawHelper {
     }
 
     public static void drawTextured(MeshData mesh, Identifier textureId) {
+        drawTextured(mesh, textureId, StellaraPipelines.POSITION_TEX_COLOR_SKY);
+    }
+
+    public static void drawTextured(MeshData mesh, Identifier textureId, RenderPipeline pipeline) {
         if (mesh == null) return;
         var texture = Minecraft.getInstance().getTextureManager().getTexture(textureId);
-        draw(mesh, StellaraPipelines.POSITION_TEX_COLOR_SKY, new Vector4f(1F, 1F, 1F, 1F), texture.getTextureView(), texture.getSampler());
+        draw(mesh, pipeline, new Vector4f(1F, 1F, 1F, 1F), texture.getTextureView(), texture.getSampler());
     }
 
     public static void draw(MeshData mesh, RenderPipeline pipeline) {

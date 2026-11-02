@@ -9,6 +9,7 @@ import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyPoint;
 import it.hurts.shatterbyte.stellara.client.sky.render.SkyGeometry;
 import it.hurts.shatterbyte.stellara.client.sky.render.SkyboxDrawHelper;
+import it.hurts.shatterbyte.stellara.client.sky.render.StellaraPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
@@ -45,7 +46,7 @@ public class TexturedPlanetSystemSkyContent implements SkyboxContent {
             var planetBuffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             SkyGeometry.addTexturedBillboard(planetBuffer, matrix, center, planet.size(), planet.roll() + context.renderTime() * planet.rollSpeed(), planet.color(), alpha * planet.opacity());
             var planetMesh = planetBuffer.build();
-            if (planetMesh != null) SkyboxDrawHelper.drawTextured(planetMesh, planet.texture());
+            if (planetMesh != null) SkyboxDrawHelper.drawTextured(planetMesh, planet.texture(), StellaraPipelines.PLANET_SKY);
 
             for (var satellite : planet.satellites()) {
                 var orbitAngle = satellite.orbitOffset() + context.renderTime() * satellite.orbitSpeed();
@@ -54,7 +55,7 @@ public class TexturedPlanetSystemSkyContent implements SkyboxContent {
                 var satelliteBuffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 SkyGeometry.addTexturedBillboard(satelliteBuffer, matrix, satelliteCenter, satellite.size(), orbitAngle + satellite.roll(), satellite.color(), alpha * satellite.opacity());
                 var satelliteMesh = satelliteBuffer.build();
-                if (satelliteMesh != null) SkyboxDrawHelper.drawTextured(satelliteMesh, satellite.texture());
+                if (satelliteMesh != null) SkyboxDrawHelper.drawTextured(satelliteMesh, satellite.texture(), StellaraPipelines.PLANET_SKY);
             }
         }
     }
