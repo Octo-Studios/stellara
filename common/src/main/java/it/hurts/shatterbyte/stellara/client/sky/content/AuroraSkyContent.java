@@ -1,9 +1,8 @@
 package it.hurts.shatterbyte.stellara.client.sky.content;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxContent;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
@@ -72,22 +71,20 @@ public class AuroraSkyContent implements SkyboxContent {
     @Override
     public void render(SkyboxRenderContext context, float alpha) {
         context.poseStack().pushPose();
-        context.poseStack().mulPose(com.mojang.math.Axis.XP.rotationDegrees(-context.skyAngle()));
+        context.poseStack().rotateDegrees(com.mojang.math.Axis.XP, -context.skyAngle());
 
         var matrix = context.poseStack().last().pose();
         var time = context.renderTime() * speed;
-        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        var buffer = SkyboxDrawHelper.begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         renderCurtains(buffer, matrix, time, alpha);
 
-        var mesh = buffer.build();
-        if (mesh != null)
-            SkyboxDrawHelper.drawPositionColor(mesh);
+        SkyboxDrawHelper.drawPositionColor();
 
         context.poseStack().popPose();
     }
 
-    private void renderCurtains(BufferBuilder buffer, Matrix4f matrix, float time, float alpha) {
+    private void renderCurtains(VertexConsumer buffer, Matrix4f matrix, float time, float alpha) {
         for (var band = 0; band < bands; band++) {
             var bandProgress = bands <= 1 ? 0.5F : band / (float) (bands - 1);
             var bandWidth = width;
@@ -228,7 +225,7 @@ public class AuroraSkyContent implements SkyboxContent {
         return new SkyColor(Mth.lerp(blend, from.red(), to.red()), Mth.lerp(blend, from.green(), to.green()), Mth.lerp(blend, from.blue(), to.blue()));
     }
 
-    private void addCurtain(BufferBuilder buffer, Matrix4f matrix, SkyPoint lowerLeft, SkyPoint upperLeft, SkyPoint upperRight, SkyPoint lowerRight, SkyColor lowerColor, SkyColor upperColor, float lowerAlpha, float upperAlpha) {
+    private void addCurtain(VertexConsumer buffer, Matrix4f matrix, SkyPoint lowerLeft, SkyPoint upperLeft, SkyPoint upperRight, SkyPoint lowerRight, SkyColor lowerColor, SkyColor upperColor, float lowerAlpha, float upperAlpha) {
         var center = normalize(
                 lowerLeft.x() + upperLeft.x() + upperRight.x() + lowerRight.x(),
                 lowerLeft.y() + upperLeft.y() + upperRight.y() + lowerRight.y(),
@@ -253,7 +250,7 @@ public class AuroraSkyContent implements SkyboxContent {
         return new SkyPoint(x * length, y * length, z * length);
     }
 
-    private static void addTriangle(BufferBuilder buffer, Matrix4f matrix, SkyPoint first, SkyColor firstColor, float firstAlpha, SkyPoint second, SkyColor secondColor, float secondAlpha, SkyPoint third, SkyColor thirdColor, float thirdAlpha) {
+    private static void addTriangle(VertexConsumer buffer, Matrix4f matrix, SkyPoint first, SkyColor firstColor, float firstAlpha, SkyPoint second, SkyColor secondColor, float secondAlpha, SkyPoint third, SkyColor thirdColor, float thirdAlpha) {
         buffer.addVertex(matrix, first.x(), first.y(), first.z()).setColor(firstColor.red(), firstColor.green(), firstColor.blue(), firstAlpha);
         buffer.addVertex(matrix, second.x(), second.y(), second.z()).setColor(secondColor.red(), secondColor.green(), secondColor.blue(), secondAlpha);
         buffer.addVertex(matrix, third.x(), third.y(), third.z()).setColor(thirdColor.red(), thirdColor.green(), thirdColor.blue(), thirdAlpha);

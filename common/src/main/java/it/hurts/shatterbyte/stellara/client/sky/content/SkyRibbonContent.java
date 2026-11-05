@@ -1,9 +1,8 @@
 package it.hurts.shatterbyte.stellara.client.sky.content;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxContent;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
@@ -74,16 +73,14 @@ public class SkyRibbonContent implements SkyboxContent {
     public void render(SkyboxRenderContext context, float alpha) {
         var matrix = context.poseStack().last().pose();
         var time = context.renderTime() * speed;
-        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        var buffer = SkyboxDrawHelper.begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         renderRibbon(buffer, matrix, ribbon, time, alpha * opacity);
 
-        var mesh = buffer.build();
-        if (mesh != null)
-            SkyboxDrawHelper.drawPositionColor(mesh);
+        SkyboxDrawHelper.drawPositionColor();
     }
 
-    private void renderRibbon(BufferBuilder buffer, Matrix4f matrix, Ribbon ribbon, float time, float alpha) {
+    private void renderRibbon(VertexConsumer buffer, Matrix4f matrix, Ribbon ribbon, float time, float alpha) {
         var ribbonOffset = spacing + ribbon.offset();
         var ribbonAlpha = alpha * ribbon.alpha() * (0.78F + 0.22F * Mth.sin(time * 0.73F + ribbon.phaseA()));
 
@@ -197,7 +194,7 @@ public class SkyRibbonContent implements SkyboxContent {
         return color(progress);
     }
 
-    private static void addQuad(BufferBuilder buffer, Matrix4f matrix, SkyPoint lowerLeft, SkyPoint upperLeft, SkyPoint upperRight, SkyPoint lowerRight, SkyColor lowerColor, SkyColor upperColor, float lowerLeftAlpha, float upperLeftAlpha, float upperRightAlpha, float lowerRightAlpha) {
+    private static void addQuad(VertexConsumer buffer, Matrix4f matrix, SkyPoint lowerLeft, SkyPoint upperLeft, SkyPoint upperRight, SkyPoint lowerRight, SkyColor lowerColor, SkyColor upperColor, float lowerLeftAlpha, float upperLeftAlpha, float upperRightAlpha, float lowerRightAlpha) {
         var center = normalize(
                 lowerLeft.x() + upperLeft.x() + upperRight.x() + lowerRight.x(),
                 lowerLeft.y() + upperLeft.y() + upperRight.y() + lowerRight.y(),
@@ -218,7 +215,7 @@ public class SkyRibbonContent implements SkyboxContent {
         return new SkyPoint(x * length, y * length, z * length);
     }
 
-    private static void addTriangle(BufferBuilder buffer, Matrix4f matrix, SkyPoint first, SkyColor firstColor, float firstAlpha, SkyPoint second, SkyColor secondColor, float secondAlpha, SkyPoint third, SkyColor thirdColor, float thirdAlpha) {
+    private static void addTriangle(VertexConsumer buffer, Matrix4f matrix, SkyPoint first, SkyColor firstColor, float firstAlpha, SkyPoint second, SkyColor secondColor, float secondAlpha, SkyPoint third, SkyColor thirdColor, float thirdAlpha) {
         buffer.addVertex(matrix, first.x(), first.y(), first.z()).setColor(firstColor.red(), firstColor.green(), firstColor.blue(), firstAlpha);
         buffer.addVertex(matrix, second.x(), second.y(), second.z()).setColor(secondColor.red(), secondColor.green(), secondColor.blue(), secondAlpha);
         buffer.addVertex(matrix, third.x(), third.y(), third.z()).setColor(thirdColor.red(), thirdColor.green(), thirdColor.blue(), thirdAlpha);

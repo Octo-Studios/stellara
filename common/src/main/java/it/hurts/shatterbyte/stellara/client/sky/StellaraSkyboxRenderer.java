@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxEntry;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRegistry;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
+import it.hurts.shatterbyte.stellara.client.sky.render.SkyboxDrawHelper;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -36,7 +37,7 @@ public final class StellaraSkyboxRenderer {
     public static void addSkyPass(FrameGraphBuilder frame, LevelTargetBundle targets) {
         var pass = frame.addPass("stellara_sky");
         targets.main = pass.readsAndWrites(targets.main);
-        pass.executes(() -> render(new PoseStack(), MC.gameRenderer.getMainCamera(), MC.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
+        pass.executes(() -> render(new PoseStack(), MC.gameRenderer.mainCamera(), MC.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
     }
 
     public static void render(PoseStack poseStack, Camera camera, float partialTick) {
@@ -68,8 +69,8 @@ public final class StellaraSkyboxRenderer {
 
     private static void render(PoseStack poseStack, SkyboxRenderContext context) {
         poseStack.pushPose();
-        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-90F));
-        poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(context.skyAngle()));
+        poseStack.rotateDegrees(com.mojang.math.Axis.YP, -90F);
+        poseStack.rotateDegrees(com.mojang.math.Axis.XP, context.skyAngle());
 
         var entries = SkyboxRegistry.entries();
         var selectedCandidate = rawCandidate(entries, context);
@@ -89,6 +90,7 @@ public final class StellaraSkyboxRenderer {
                 entry.content().render(context, nextAlpha);
         }
 
+        SkyboxDrawHelper.endFrame();
         poseStack.popPose();
     }
 

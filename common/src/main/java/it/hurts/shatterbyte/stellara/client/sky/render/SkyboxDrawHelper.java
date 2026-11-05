@@ -1,81 +1,79 @@
 package it.hurts.shatterbyte.stellara.client.sky.render;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuSampler;
-import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.resources.Identifier;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import org.joml.Vector4f;
-import org.joml.Vector4fc;
 
+import java.util.Optional;
 import java.util.OptionalDouble;
-import java.util.OptionalInt;
 
 public final class SkyboxDrawHelper {
+    private static final StagedVertexBuffer VERTICES = new StagedVertexBuffer(() -> "Stellara sky", DefaultVertexFormat.POSITION_TEX_COLOR.getVertexSize() * 4);
+    private static StagedVertexBuffer.Draw currentDraw;
+
     private SkyboxDrawHelper() {
     }
 
-    public static void drawPositionColor(MeshData mesh) {
-        draw(mesh, StellaraPipelines.POSITION_COLOR_SKY, new Vector4f(1F, 1F, 1F, 1F), null, null);
+    public static VertexConsumer begin(PrimitiveTopology topology, VertexFormat format) {
+        currentDraw = VERTICES.appendDraw(format, topology);
+        return VERTICES.getVertexBuilder(currentDraw);
     }
 
-    public static void drawPositionColor(MeshData mesh, Vector4fc colorModulator) {
-        draw(mesh, StellaraPipelines.POSITION_COLOR_SKY, colorModulator, null, null);
+    public static void drawPositionColor() {
+        draw(StellaraPipelines.POSITION_COLOR_SKY, null, null);
     }
 
-    public static void drawTextured(MeshData mesh, Identifier textureId) {
-        drawTextured(mesh, textureId, StellaraPipelines.POSITION_TEX_COLOR_SKY);
+    public static void drawTextured(Identifier textureId) {
+        drawTextured(textureId, StellaraPipelines.POSITION_TEX_COLOR_SKY);
     }
 
-    public static void drawTextured(MeshData mesh, Identifier textureId, RenderPipeline pipeline) {
-        if (mesh == null) return;
+    public static void drawTextured(Identifier textureId, RenderPipeline pipeline) {
         var texture = Minecraft.getInstance().getTextureManager().getTexture(textureId);
-        draw(mesh, pipeline, new Vector4f(1F, 1F, 1F, 1F), texture.getTextureView(), texture.getSampler());
+        draw(pipeline, texture.getTextureView(), texture.getSampler());
     }
 
-    public static void draw(MeshData mesh, RenderPipeline pipeline) {
-        draw(mesh, pipeline, new Vector4f(1F, 1F, 1F, 1F), null, null);
-    }
+    private static void draw(RenderPipeline pipeline, GpuTextureView textureView, GpuSampler sampler) {
+        VERTICES.upload();
+        var draw = VERTICES.getExecuteInfo(currentDraw);
 
-    private static void draw(MeshData mesh, RenderPipeline pipeline, Vector4fc colorModulator, GpuTextureView textureView, GpuSampler sampler) {
-        if (mesh == null) return;
+        if (draw != null) {
+            var rt = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+            var transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), new Vector4f(1F, 1F, 1F, 1F));
 
-        var rt = Minecraft.getInstance().getMainRenderTarget();
-        var device = RenderSystem.getDevice();
-        var drawState = mesh.drawState();
-        var indexCount = drawState.indexCount();
-
-        var seqBuf = RenderSystem.getSequentialBuffer(drawState.mode());
-        var indexGpuBuf = seqBuf.getBuffer(indexCount);
-
-        var transformSlice = RenderSystem.getDynamicUniforms().writeTransform(
-                RenderSystem.getModelViewMatrix(), colorModulator, new Vector3f(0F, 0F, 0F), new Matrix4f());
-
-        try (mesh) {
-            var vertexBuf = drawState.format().uploadImmediateVertexBuffer(mesh.vertexBuffer());
-
-            var encoder = device.createCommandEncoder();
-            try (var pass = encoder.createRenderPass(
+            try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                     () -> "StellaraSkybox",
-                    rt.getColorTextureView(), OptionalInt.empty(),
+                    rt.getColorTextureView(), Optional.empty(),
                     rt.getDepthTextureView(), OptionalDouble.empty())) {
-
-                pass.setPipeline(pipeline);
+                pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
                 RenderSystem.bindDefaultUniforms(pass);
-                pass.setUniform("DynamicTransforms", transformSlice);
+                pass.setUniform("DynamicTransforms", transform);
 
-                if (textureView != null && sampler != null)
-                    pass.bindTexture("Sampler0", textureView, sampler);
+                if (textureView != null)
+                    pass.setUniform("Sampler0", textureView, sampler);
 
-                pass.setVertexBuffer(0, vertexBuf);
-
-                pass.setIndexBuffer(indexGpuBuf, seqBuf.type());
-                pass.drawIndexed(0, 0, indexCount, 1);
+                pass.setVertexBuffer(0, draw.vertexBuffer().slice());
+                pass.setIndexBuffer(draw.indexBuffer(), draw.indexType());
+                pass.drawIndexed(draw.indexCount(), 1, draw.firstIndex(), draw.baseVertex(), 0);
             }
         }
+
+        VERTICES.endDraw();
+    }
+
+    public static void endFrame() {
+        VERTICES.endFrame();
+    }
+
+    public static void close() {
+        VERTICES.close();
     }
 }

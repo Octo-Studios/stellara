@@ -1,9 +1,8 @@
 package it.hurts.shatterbyte.stellara.client.sky.content;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxContent;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
@@ -64,21 +63,19 @@ public class RainbowSkyContent implements SkyboxContent {
             return;
 
         context.poseStack().pushPose();
-        context.poseStack().mulPose(com.mojang.math.Axis.XP.rotationDegrees(-context.skyAngle()));
+        context.poseStack().rotateDegrees(com.mojang.math.Axis.XP, -context.skyAngle());
 
         var matrix = context.poseStack().last().pose();
         var rainbowAlpha = alpha * opacity;
-        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        var buffer = SkyboxDrawHelper.begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         renderGradient(buffer, matrix, radius, radius - thickness, rainbowAlpha);
 
-        var mesh = buffer.build();
-        if (mesh != null)
-            SkyboxDrawHelper.drawPositionColor(mesh);
+        SkyboxDrawHelper.drawPositionColor();
         context.poseStack().popPose();
     }
 
-    private void renderGradient(BufferBuilder buffer, Matrix4f matrix, float outerRadius, float innerRadius, float alpha) {
+    private void renderGradient(VertexConsumer buffer, Matrix4f matrix, float outerRadius, float innerRadius, float alpha) {
         var radialSteps = Math.max(24, colors.size() * 12);
 
         for (var radial = 0; radial < radialSteps; radial++) {
@@ -166,7 +163,7 @@ public class RainbowSkyContent implements SkyboxContent {
         return color(progress);
     }
 
-    private static void addBand(BufferBuilder buffer, Matrix4f matrix, SkyPoint outerLeft, SkyPoint innerLeft, SkyPoint innerRight, SkyPoint outerRight, SkyColor outerColor, SkyColor innerColor, float outerLeftAlpha, float innerLeftAlpha, float innerRightAlpha, float outerRightAlpha) {
+    private static void addBand(VertexConsumer buffer, Matrix4f matrix, SkyPoint outerLeft, SkyPoint innerLeft, SkyPoint innerRight, SkyPoint outerRight, SkyColor outerColor, SkyColor innerColor, float outerLeftAlpha, float innerLeftAlpha, float innerRightAlpha, float outerRightAlpha) {
         buffer.addVertex(matrix, outerLeft.x(), outerLeft.y(), outerLeft.z()).setColor(outerColor.red(), outerColor.green(), outerColor.blue(), outerLeftAlpha);
         buffer.addVertex(matrix, innerLeft.x(), innerLeft.y(), innerLeft.z()).setColor(innerColor.red(), innerColor.green(), innerColor.blue(), innerLeftAlpha);
         buffer.addVertex(matrix, innerRight.x(), innerRight.y(), innerRight.z()).setColor(innerColor.red(), innerColor.green(), innerColor.blue(), innerRightAlpha);

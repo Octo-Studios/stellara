@@ -1,8 +1,7 @@
 package it.hurts.shatterbyte.stellara.client.sky.content;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxContent;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
@@ -57,18 +56,16 @@ public class ShootingStarSkyContent implements SkyboxContent {
             return;
 
         context.poseStack().pushPose();
-        context.poseStack().mulPose(com.mojang.math.Axis.XP.rotationDegrees(-context.skyAngle()));
+        context.poseStack().rotateDegrees(com.mojang.math.Axis.XP, -context.skyAngle());
 
         var matrix = context.poseStack().last().pose();
 
-        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        var buffer = SkyboxDrawHelper.begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         for (var visibleShootingStar : visibleShootingStars)
             addTrail(buffer, matrix, visibleShootingStar, alpha);
 
-        var mesh = buffer.build();
-        if (mesh != null)
-            SkyboxDrawHelper.drawPositionColor(mesh);
+        SkyboxDrawHelper.drawPositionColor();
 
         context.poseStack().popPose();
     }
@@ -99,7 +96,7 @@ public class ShootingStarSkyContent implements SkyboxContent {
         return visibleShootingStars;
     }
 
-    private void addTrail(com.mojang.blaze3d.vertex.BufferBuilder buffer, org.joml.Matrix4f matrix, VisibleShootingStar visibleShootingStar, float alpha) {
+    private void addTrail(com.mojang.blaze3d.vertex.VertexConsumer buffer, org.joml.Matrix4f matrix, VisibleShootingStar visibleShootingStar, float alpha) {
         var shootingStar = visibleShootingStar.shootingStar();
         var currentLocal = visibleShootingStar.local();
         var startLocal = Math.max(0F, currentLocal - TRAIL_LOCAL_LENGTH);

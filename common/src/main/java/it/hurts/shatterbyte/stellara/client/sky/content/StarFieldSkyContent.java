@@ -1,8 +1,7 @@
 package it.hurts.shatterbyte.stellara.client.sky.content;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxContent;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
@@ -46,7 +45,7 @@ public class StarFieldSkyContent implements SkyboxContent {
         var matrix = context.poseStack().last().pose();
 
         for (var textureIndex = 0; textureIndex < textures.size(); textureIndex++) {
-            var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            var buffer = SkyboxDrawHelper.begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
             for (var star : stars) {
                 if (star.textureIndex() != textureIndex)
@@ -57,8 +56,7 @@ public class StarFieldSkyContent implements SkyboxContent {
                 SkyGeometry.addTexturedBillboard(buffer, matrix, star.point(), star.size() * pulse, star.angle() + context.renderTime() * star.spinSpeed(), color, alpha * pulse);
             }
 
-            var mesh = buffer.build();
-            if (mesh != null) SkyboxDrawHelper.drawTextured(mesh, textures.get(textureIndex));
+            SkyboxDrawHelper.drawTextured(textures.get(textureIndex));
         }
     }
 

@@ -1,8 +1,7 @@
 package it.hurts.shatterbyte.stellara.client.sky.content;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxContent;
 import it.hurts.shatterbyte.stellara.client.sky.api.SkyboxRenderContext;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
@@ -43,19 +42,17 @@ public class TexturedPlanetSystemSkyContent implements SkyboxContent {
         for (var planet : planets) {
             var center = SkyGeometry.point(planet.yaw(), planet.pitch());
 
-            var planetBuffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            var planetBuffer = SkyboxDrawHelper.begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             SkyGeometry.addTexturedBillboard(planetBuffer, matrix, center, planet.size(), planet.roll() + context.renderTime() * planet.rollSpeed(), planet.color(), alpha * planet.opacity());
-            var planetMesh = planetBuffer.build();
-            if (planetMesh != null) SkyboxDrawHelper.drawTextured(planetMesh, planet.texture(), StellaraPipelines.PLANET_SKY);
+            SkyboxDrawHelper.drawTextured(planet.texture(), StellaraPipelines.PLANET_SKY);
 
             for (var satellite : planet.satellites()) {
                 var orbitAngle = satellite.orbitOffset() + context.renderTime() * satellite.orbitSpeed();
                 var satelliteCenter = orbit(center, orbitAngle, satellite.orbitRadius());
 
-                var satelliteBuffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                var satelliteBuffer = SkyboxDrawHelper.begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 SkyGeometry.addTexturedBillboard(satelliteBuffer, matrix, satelliteCenter, satellite.size(), orbitAngle + satellite.roll(), satellite.color(), alpha * satellite.opacity());
-                var satelliteMesh = satelliteBuffer.build();
-                if (satelliteMesh != null) SkyboxDrawHelper.drawTextured(satelliteMesh, satellite.texture(), StellaraPipelines.PLANET_SKY);
+                SkyboxDrawHelper.drawTextured(satellite.texture(), StellaraPipelines.PLANET_SKY);
             }
         }
     }

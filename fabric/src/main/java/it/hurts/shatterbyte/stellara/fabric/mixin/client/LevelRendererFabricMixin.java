@@ -1,7 +1,7 @@
 package it.hurts.shatterbyte.stellara.fabric.mixin.client;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import it.hurts.shatterbyte.stellara.client.sky.StellaraSkyboxRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;

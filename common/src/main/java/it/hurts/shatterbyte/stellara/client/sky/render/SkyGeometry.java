@@ -1,6 +1,6 @@
 package it.hurts.shatterbyte.stellara.client.sky.render;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyColor;
 import it.hurts.shatterbyte.stellara.client.sky.math.SkyPoint;
 import net.minecraft.util.Mth;
@@ -18,15 +18,15 @@ public final class SkyGeometry {
         return new SkyPoint(Mth.sin(yaw) * horizontal * SKY_RADIUS, Mth.sin(pitch) * SKY_RADIUS, Mth.cos(yaw) * horizontal * SKY_RADIUS);
     }
 
-    public static void addBillboard(BufferBuilder buffer, Matrix4f matrix, SkyPoint center, float size, float angle, SkyColor color, float alpha) {
+    public static void addBillboard(VertexConsumer buffer, Matrix4f matrix, SkyPoint center, float size, float angle, SkyColor color, float alpha) {
         addBillboard(buffer, matrix, center, size, angle, color, alpha, false);
     }
 
-    public static void addTexturedBillboard(BufferBuilder buffer, Matrix4f matrix, SkyPoint center, float size, float angle, SkyColor color, float alpha) {
+    public static void addTexturedBillboard(VertexConsumer buffer, Matrix4f matrix, SkyPoint center, float size, float angle, SkyColor color, float alpha) {
         addBillboard(buffer, matrix, center, size, angle, color, alpha, true);
     }
 
-    private static void addBillboard(BufferBuilder buffer, Matrix4f matrix, SkyPoint center, float size, float angle, SkyColor color, float alpha, boolean textured) {
+    private static void addBillboard(VertexConsumer buffer, Matrix4f matrix, SkyPoint center, float size, float angle, SkyColor color, float alpha, boolean textured) {
         var unitX = center.x() / SKY_RADIUS;
         var unitY = center.y() / SKY_RADIUS;
         var unitZ = center.z() / SKY_RADIUS;
@@ -58,7 +58,7 @@ public final class SkyGeometry {
         }
     }
 
-    public static void addLine(BufferBuilder buffer, Matrix4f matrix, SkyPoint from, SkyPoint to, float width, SkyColor color, float alpha) {
+    public static void addLine(VertexConsumer buffer, Matrix4f matrix, SkyPoint from, SkyPoint to, float width, SkyColor color, float alpha) {
         var dx = to.x() - from.x();
         var dy = to.y() - from.y();
         var dz = to.z() - from.z();
