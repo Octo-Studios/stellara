@@ -10,6 +10,9 @@
     "minecraft:is_river",
     "minecraft:is_beach"
   ],
+  "biomes": [
+    "minecraft:stony_shore"
+  ],
   "layers": [
     {
       "type": "stellara:sky_tint",

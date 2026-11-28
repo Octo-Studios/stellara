@@ -10,6 +10,8 @@
     "c:is_plains"
   ],
   "biomes": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
     "minecraft:meadow",
     "minecraft:windswept_hills",
     "minecraft:windswept_gravelly_hills",
