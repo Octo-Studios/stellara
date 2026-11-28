@@ -10,6 +10,12 @@
     "minecraft:is_taiga",
     "c:is_plains"
   ],
+  "biomes": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:windswept_forest",
+    "minecraft:meadow"
+  ],
   "layers": [
     {
       "type": "stellara:sky_tint",

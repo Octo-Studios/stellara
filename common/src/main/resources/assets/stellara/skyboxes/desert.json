@@ -10,6 +10,9 @@
     "minecraft:is_savanna",
     "c:is_desert"
   ],
+  "biomes": [
+    "minecraft:desert"
+  ],
   "layers": [
     {
       "type": "stellara:sky_tint",

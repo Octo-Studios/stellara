@@ -8,6 +8,10 @@
   "biome_tags": [
     "c:is_swamp"
   ],
+  "biomes": [
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp"
+  ],
   "layers": [
     {
       "type": "stellara:sky_tint",
