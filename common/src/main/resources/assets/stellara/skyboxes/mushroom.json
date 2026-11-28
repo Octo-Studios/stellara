@@ -6,7 +6,10 @@
     "to": 23000
   },
   "biome_tags": [
-    "minecraft:is_mushroom"
+    "c:is_mushroom"
+  ],
+  "biomes": [
+    "minecraft:mushroom_fields"
   ],
   "layers": [
     {
