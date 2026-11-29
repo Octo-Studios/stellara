@@ -71,11 +71,6 @@ jar {
     archiveClassifier = "dev"
 }
 
-processResources {
-    from project(":common").sourceSets.main.resources
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-}
-
 sourcesJar {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     def commonSources = project(":common").sourcesJar
