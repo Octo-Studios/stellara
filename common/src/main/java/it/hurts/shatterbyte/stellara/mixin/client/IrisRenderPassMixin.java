@@ -24,7 +24,8 @@ import java.util.function.Supplier;
 public class IrisRenderPassMixin {
     @Redirect(
             method = {"sampleCenterDepth", "renderFinalPass"},
-            at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/Optional;)Lcom/mojang/renderpearl/api/commands/RenderPass;")
+            at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/Optional;)Lcom/mojang/renderpearl/api/commands/RenderPass;"),
+            require = 0
     )
     private RenderPass stellara$attachDepth(CommandEncoder encoder, Supplier<String> label, GpuTextureView color, Optional<Vector4fc> clearColor) {
         return encoder.createRenderPass(label, color, clearColor, Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty());
@@ -32,7 +33,8 @@ public class IrisRenderPassMixin {
 
     @WrapOperation(
             method = {"sampleCenterDepth", "renderFinalPass"},
-            at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/RenderPass;setPipeline(Lcom/mojang/renderpearl/api/pipeline/CompiledRenderPipeline;)V")
+            at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/RenderPass;setPipeline(Lcom/mojang/renderpearl/api/pipeline/CompiledRenderPipeline;)V"),
+            require = 0
     )
     private void stellara$bindSampler(RenderPass pass, CompiledRenderPipeline pipeline, Operation<Void> original) {
         original.call(pass, pipeline);
